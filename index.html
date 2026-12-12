@@ -1,150 +1,553 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>La Seduta - Regolamento</title>
-    <style>
-        :root {
-            --bg-color: #0f0e13;
-            --card-bg: #1a1823;
-            --accent-color: #c5a880;
-            --text-main: #e2e0eb;
-            --text-muted: #9b97ab;
-            --border-color: #3b3550;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generatore QR</title>
+<meta name="description" content="Strumento per trasformare un link in un codice QR. Si incolla un indirizzo web, si scelgono i colori, si può aggiungere un logo al centro e si scarica l'immagine in PNG o JPG. Simile a un generatore di QR code online.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  /* Layout: colonna dei controlli a sinistra, anteprima QR su carta a destra; sotto i 700px si impila */
+  :root {
+    --bg: #f3f4f1;
+    --surface: #ffffff;
+    --fg: #15181a;
+    --fg2: #50585c;
+    --border: #d9dcd6;
+    --accent: #0b6e4f;
+    --accent-fg: #ffffff;
+    --accent-soft: #dcefe7;
+    --danger: #b3261e;
+    --warn: #8a5a00;
+    --font-head: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111413;
+      --surface: #1a1e1c;
+      --fg: #eceeea;
+      --fg2: #9aa39e;
+      --border: #2e3431;
+      --accent: #46c597;
+      --accent-fg: #07211a;
+      --accent-soft: #17332a;
+      --danger: #f2877f;
+      --warn: #e8b64c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111413;
+    --surface: #1a1e1c;
+    --fg: #eceeea;
+    --fg2: #9aa39e;
+    --border: #2e3431;
+    --accent: #46c597;
+    --accent-fg: #07211a;
+    --accent-soft: #17332a;
+    --danger: #f2877f;
+    --warn: #e8b64c;
+    color-scheme: dark;
+  }
 
-        body {
-            font-family: 'Georgia', serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 20px;
-            line-height: 1.6;
-        }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 32px 40px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
 
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: var(--card-bg);
-            border: 2px solid var(--accent-color);
-            border-radius: 8px;
-            padding: 24px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-        }
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  .lead { color: var(--fg2); margin: 0 0 24px; max-width: 54ch; }
 
-        h1 {
-            color: var(--accent-color);
-            text-align: center;
-            font-size: 2rem;
-            margin-bottom: 10px;
-            letter-spacing: 1px;
-        }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 700px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .side { position: sticky; top: 16px; }
+  @media (max-width: 700px) { .side { position: static; } }
 
-        .subtitle {
-            text-align: center;
-            color: var(--text-muted);
-            font-style: italic;
-            margin-bottom: 30px;
-        }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
 
-        h2 {
-            color: var(--accent-color);
-            font-size: 1.3rem;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 6px;
-            margin-top: 30px;
-        }
+  label, .label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--fg2);
+    margin-bottom: 6px;
+  }
 
-        p, li {
-            font-size: 0.95rem;
-            margin-bottom: 12px;
-        }
+  textarea {
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    word-break: break-all;
+  }
+  textarea:focus-visible, select:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
-        ul {
-            padding-left: 20px;
-        }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 140px; min-width: 0; }
 
-        .intro-box {
-            background-color: rgba(197, 168, 128, 0.05);
-            border-left: 4px solid var(--accent-color);
-            padding: 16px;
-            margin-bottom: 25px;
-            font-style: italic;
-        }
+  select {
+    width: 100%;
+    font: inherit;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 10px;
+  }
 
-        .rule-note {
-            background-color: rgba(255, 255, 255, 0.03);
-            border: 1px dashed var(--border-color);
-            padding: 14px;
-            border-radius: 6px;
-            margin-top: 20px;
-        }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .group { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--border); }
 
-        .faq-item {
-            margin-bottom: 20px;
-        }
+  .color-field {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .color-field input[type="color"] {
+    width: 34px; height: 34px; padding: 0; border: none; background: none; cursor: pointer; border-radius: 6px;
+  }
+  .color-field .hex { font-variant-numeric: tabular-nums; font-size: 0.9rem; color: var(--fg2); text-transform: uppercase; }
 
-        .faq-question {
-            font-weight: bold;
-            color: var(--accent-color);
-        }
+  input[type="file"] { font: inherit; font-size: 0.85rem; color: var(--fg2); max-width: 100%; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  .range-row output { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--fg2); font-size: 0.85rem; }
 
-        footer {
-            text-align: center;
-            margin-top: 40px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            border-top: 1px solid var(--border-color);
-            padding-top: 15px;
-        }
-    </style>
+  .check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+  }
+  button.small { padding: 6px 12px; font-size: 0.85rem; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .encoded {
+    font-size: 0.82rem;
+    color: var(--fg2);
+    word-break: break-all;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-height: 2.6em;
+  }
+  .encoded strong { color: var(--fg); font-weight: 600; }
+
+  .status { font-size: 0.85rem; min-height: 1.3em; color: var(--fg2); }
+  .status.err { color: var(--danger); }
+  .status.ok { color: var(--accent); }
+  .warn { font-size: 0.85rem; color: var(--warn); margin: 0; }
+
+  .paper {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+  }
+  #qr { line-height: 0; max-width: 100%; }
+  #qr img { max-width: 100%; height: auto; display: block; }
+  .placeholder {
+    color: #6b7378;
+    font-size: 0.9rem;
+    text-align: center;
+    line-height: 1.4;
+    padding: 12px;
+  }
+  .hint { font-size: 0.8rem; color: var(--fg2); margin: 0; }
+  #tmp { position: absolute; left: -9999px; top: 0; }
+</style>
 </head>
 <body>
+<div class="wrap">
+  <h1>Generatore QR</h1>
+  <p class="lead">Incolla un link e il codice QR compare subito. Scegli i colori, aggiungi un logo al centro e scarica l'immagine.</p>
 
-    <div class="container">
-        <h1>🕯️ LA SEDUTA</h1>
-        <div class="subtitle">Un gioco da camera, segreti e paranoia</div>
+  <div class="grid">
+    <div class="panel">
+      <div>
+        <label for="url">Link da trasformare</label>
+        <textarea id="url" spellcheck="false" autocomplete="off" placeholder="https://esempio.it/pagina">https://claude.ai</textarea>
+      </div>
 
-        <div class="intro-box">
-            “Ogni giocatore ha una scheda con specifiche indicazioni su chi siamo e che regole dobbiamo seguire. Il vostro ruolo è segreto e la scheda è solo per voi! 
-            Due di noi sono posseduti da un fantasma e cercheranno di eliminare due dei commensali seduti a questo tavolo. 
-            Solo loro sanno cosa devono fare, mentre noi dovremo cercare di stare attenti per scovare chi possa essere!”
+      <div class="row">
+        <div>
+          <label for="size">Dimensione</label>
+          <select id="size">
+            <option value="256">Piccola · 256 px</option>
+            <option value="512" selected>Media · 512 px</option>
+            <option value="1024">Grande · 1024 px</option>
+            <option value="2048">Stampa · 2048 px</option>
+          </select>
+        </div>
+        <div>
+          <label for="ec">Correzione errori</label>
+          <select id="ec">
+            <option value="L">Bassa (più semplice)</option>
+            <option value="M" selected>Media</option>
+            <option value="Q">Alta</option>
+            <option value="H">Massima (più fitto)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2 class="section-title">Colori</h2>
+        <div class="row">
+          <div>
+            <label for="fg">Quadratini</label>
+            <div class="color-field"><input type="color" id="fg" value="#000000"><span class="hex" id="fg-hex">#000000</span></div>
+          </div>
+          <div>
+            <label for="bg">Sfondo</label>
+            <div class="color-field"><input type="color" id="bg" value="#ffffff"><span class="hex" id="bg-hex">#FFFFFF</span></div>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="margin" checked> Margine intorno al codice</label>
+        <p class="warn" id="contrast" hidden></p>
+        <div><button class="small" id="reset-colors" type="button">Ripristina nero su bianco</button></div>
+      </div>
+
+      <div class="group">
+        <h2 class="section-title">Logo al centro</h2>
+        <div>
+          <label for="logo">Immagine (PNG, JPG, SVG)</label>
+          <input type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+        </div>
+        <div id="logo-opts" hidden>
+          <label for="logo-size">Dimensione del logo</label>
+          <div class="range-row">
+            <input type="range" id="logo-size" min="10" max="28" value="20">
+            <output id="logo-size-out" for="logo-size">20%</output>
+          </div>
+          <div style="margin-top:10px"><button class="small" id="logo-remove" type="button">Rimuovi logo</button></div>
+          <p class="hint" style="margin-top:8px">Con un logo la correzione errori passa a "Massima" e un po' del codice viene coperto. Prova sempre a inquadrarlo prima di stamparlo.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div>
+          <div class="label">Contenuto del codice</div>
+          <div class="encoded" id="encoded"></div>
         </div>
 
-        <h2>📜 Regole Fondamentali</h2>
-        <ul>
-            <li><strong>I Sintomi:</strong> Ciascun giocatore posseduto ha una regola comportamentale ferrea che deve rispettare durante tutta la cena.</li>
-            <li><strong>Le Penalità:</strong> Se ti accorgi di aver violato il tuo sintomo (o te ne dimentichi), devi eseguire immediatamente la penalità descritta nella tua scheda.</li>
-            <li><strong>Le Eliminazioni:</strong> Per eliminare il tuo bersaglio segreto devi completare l'azione specifica indicata nella scheda. Chi viene eliminato <strong>rimane in gioco</strong> fino alla fine senza saperlo, per mantenere viva la conversazione.</li>
-        </ul>
-
-        <div class="rule-note">
-            <strong>⚠️ Nota Importante per il Vincitore:</strong><br>
-            Il fantasma vince se allo scadere del tempo avrà eliminato il bersaglio <strong>E</strong> non sarà stato scoperto. Se riesci a eliminare il tuo bersaglio, <strong>non dirlo a nessuno</strong> o verrai immediatamente smascherato!
+        <div class="actions">
+          <button class="primary" id="dl-png" type="button" disabled>Scarica PNG</button>
+          <button id="dl-jpg" type="button" disabled>Scarica JPG</button>
         </div>
-
-        <h2>❓ Domande Frequenti (FAQ)</h2>
-        
-        <div class="faq-item">
-            <div class="faq-question">D: Sono stato eliminato, devo smettere di parlare o uscire?</div>
-            <div class="faq-answer">R: Assolutamente no! Per preservare il mistero e la tensione, chi viene eliminato continua a giocare e a partecipare alla conversazione esattamente come prima.</div>
+        <div class="actions">
+          <button class="small" id="copy-img" type="button" disabled>Copia immagine</button>
+          <button class="small" id="copy-link" type="button" disabled>Copia link</button>
+          <button class="small" id="clear" type="button">Svuota</button>
         </div>
-
-        <div class="faq-item">
-            <div class="faq-question">D: Posso mostrare la mia scheda agli altri?</div>
-            <div class="faq-answer">R: No, la scheda è strettamente personale e segreta. Puoi mentire spudoratamente sulle tue abitudini o difenderti se ti accusano.</div>
-        </div>
-
-        <div class="faq-item">
-            <div class="faq-question">D: Come si decide chi vince alla fine?</div>
-            <div class="faq-answer">R: Allo scadere del tempo si procede all'accusa collettiva. Se il gruppo identifica correttamente i fantasmi, questi ultimi perdono (vengono esorcizzati). Se passano inosservati e hanno completato l'eliminazione, trionfano.</div>
-        </div>
-
-        <footer>
-            La Seduta &bull; Tutti i diritti riservati ai fantasmi del tavolo
-        </footer>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </div>
     </div>
 
+    <div class="panel side">
+      <div class="paper" id="paper"><div id="qr"></div></div>
+      <p class="hint">L'anteprima è sempre l'immagine che scarichi. Puoi anche salvarla con il tasto destro o tenendola premuta.</p>
+    </div>
+  </div>
+</div>
+<div id="tmp" aria-hidden="true"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const urlEl = $('url'), ecEl = $('ec'), sizeEl = $('size');
+  const fgEl = $('fg'), bgEl = $('bg'), marginEl = $('margin');
+  const logoEl = $('logo'), logoSizeEl = $('logo-size');
+  const qrEl = $('qr'), tmpEl = $('tmp'), paperEl = $('paper');
+  const encEl = $('encoded'), statusEl = $('status'), contrastEl = $('contrast');
+  const btnPng = $('dl-png'), btnJpg = $('dl-jpg'), btnCopyImg = $('copy-img'), btnCopyLink = $('copy-link');
+
+  let current = '';
+  let outCanvas = null;
+  let logoImg = null;
+  const downloads = null; // download diretto del browser
+  let timer = null;
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  /* ── Colore ── */
+  function lum(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function checkContrast() {
+    const a = lum(fgEl.value), b = lum(bgEl.value);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    let msg = '';
+    if (a > b) msg = 'I quadratini sono più chiari dello sfondo: molti lettori non riescono a leggere un QR invertito.';
+    else if (ratio < 3) msg = 'Il contrasto tra quadratini e sfondo è basso: il codice potrebbe non essere letto.';
+    contrastEl.textContent = msg;
+    contrastEl.hidden = !msg;
+  }
+  function syncColorLabels() {
+    $('fg-hex').textContent = fgEl.value;
+    $('bg-hex').textContent = bgEl.value;
+  }
+
+  /* ── Render ── */
+  function showPlaceholder(text) {
+    qrEl.innerHTML = '<div class="placeholder">' + text + '</div>';
+  }
+
+  function fitRect(w, h, box) {
+    const s = Math.min(box / w, box / h);
+    return { w: w * s, h: h * s };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function setActions(on) {
+    btnPng.disabled = btnJpg.disabled = !on;
+    btnCopyImg.disabled = btnCopyLink.disabled = !on;
+  }
+
+  function render() {
+    const value = urlEl.value.trim();
+    current = ''; outCanvas = null;
+    setActions(false);
+    syncColorLabels();
+    checkContrast();
+    paperEl.style.background = bgEl.value;
+
+    if (!value) {
+      encEl.textContent = '';
+      showPlaceholder('Incolla un link per vedere il codice QR');
+      setStatus('');
+      return;
+    }
+    encEl.innerHTML = '<strong>' + value.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</strong>';
+
+    const size = parseInt(sizeEl.value, 10);
+    const level = logoImg ? 'H' : ecEl.value;
+
+    tmpEl.innerHTML = '';
+    try {
+      new QRCode(tmpEl, {
+        text: value, width: size, height: size,
+        colorDark: fgEl.value, colorLight: bgEl.value,
+        correctLevel: QRCode.CorrectLevel[level]
+      });
+    } catch (e) {
+      showPlaceholder('Testo troppo lungo per un QR con questa correzione errori.<br>Prova con "Bassa" o accorcia il link.');
+      setStatus('Il testo non entra nel codice.', 'err');
+      return;
+    }
+    const src = tmpEl.querySelector('canvas');
+    if (!src) { showPlaceholder('Impossibile creare il codice.'); return; }
+
+    const m = marginEl.checked ? Math.round(size * 0.06) : 0;
+    const total = size + m * 2;
+    const out = document.createElement('canvas');
+    out.width = out.height = total;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = bgEl.value;
+    ctx.fillRect(0, 0, total, total);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(src, m, m, size, size);
+
+    if (logoImg) {
+      const box = size * (parseInt(logoSizeEl.value, 10) / 100);
+      const r = fitRect(logoImg.naturalWidth || 1, logoImg.naturalHeight || 1, box);
+      const pad = Math.max(4, size * 0.015);
+      const pw = r.w + pad * 2, ph = r.h + pad * 2;
+      const cx = total / 2, cy = total / 2;
+      ctx.fillStyle = bgEl.value;
+      roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, pad * 1.2);
+      ctx.fill();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(logoImg, cx - r.w / 2, cy - r.h / 2, r.w, r.h);
+    }
+
+    outCanvas = out;
+    current = value;
+    const img = new Image();
+    img.alt = 'Codice QR';
+    img.src = out.toDataURL('image/png');
+    qrEl.innerHTML = '';
+    qrEl.appendChild(img);
+    setActions(true);
+    setStatus('');
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(render, 120); }
+
+  /* ── Eventi ── */
+  urlEl.addEventListener('input', schedule);
+  ecEl.addEventListener('change', render);
+  sizeEl.addEventListener('change', render);
+  marginEl.addEventListener('change', render);
+  fgEl.addEventListener('input', schedule);
+  bgEl.addEventListener('input', schedule);
+
+  $('reset-colors').addEventListener('click', () => { fgEl.value = '#000000'; bgEl.value = '#ffffff'; render(); });
+  $('clear').addEventListener('click', () => { urlEl.value = ''; render(); urlEl.focus(); });
+
+  /* ── Logo ── */
+  logoEl.addEventListener('change', () => {
+    const f = logoEl.files && logoEl.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        logoImg = im;
+        $('logo-opts').hidden = false;
+        ecEl.disabled = true;
+        render();
+      };
+      im.onerror = () => setStatus('Non riesco a leggere questa immagine.', 'err');
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  logoSizeEl.addEventListener('input', () => {
+    $('logo-size-out').textContent = logoSizeEl.value + '%';
+    schedule();
+  });
+  $('logo-remove').addEventListener('click', () => {
+    logoImg = null; logoEl.value = '';
+    $('logo-opts').hidden = true;
+    ecEl.disabled = false;
+    render();
+  });
+
+  /* ── Download ── */
+  async function save(kind) {
+    if (!outCanvas) return;
+    const mime = kind === 'jpg' ? 'image/jpeg' : 'image/png';
+    try {
+      const blob = await new Promise((res) => outCanvas.toBlob(res, mime, 0.95));
+      if (!blob) throw { code: 'bad_request' };
+      if (downloads) {
+        await downloads.save({ filename: 'qr-code.' + kind, data: blob });
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'qr-code.' + kind;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      }
+      setStatus('File salvato: qr-code.' + kind, 'ok');
+    } catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') setStatus('Download annullato.', '');
+      else if (code === 'host_unavailable') setStatus('Questa app non può salvare file. Apri la pagina in un browser, oppure salva l\'immagine con il tasto destro.', 'err');
+      else if (code === 'too_large') setStatus('Immagine troppo grande: scegli una dimensione più piccola.', 'err');
+      else setStatus('Download non riuscito. Salva l\'immagine con il tasto destro o tenendola premuta.', 'err');
+    }
+  }
+  btnPng.addEventListener('click', () => save('png'));
+  btnJpg.addEventListener('click', () => save('jpg'));
+
+  /* ── Copia ── */
+  btnCopyLink.addEventListener('click', async () => {
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(current);
+      setStatus('Link copiato.', 'ok');
+    } catch (e) {
+      urlEl.focus(); urlEl.select();
+      setStatus('Copia non consentita qui: il testo è selezionato, usa Ctrl+C.', 'err');
+    }
+  });
+  btnCopyImg.addEventListener('click', async () => {
+    if (!outCanvas) return;
+    try {
+      const blob = await new Promise((res) => outCanvas.toBlob(res, 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setStatus('Immagine copiata: puoi incollarla in un documento o in un messaggio.', 'ok');
+    } catch (e) {
+      setStatus('Copia non disponibile qui. Usa il download o salva l\'immagine con il tasto destro.', 'err');
+    }
+  });
+
+  render();
+
+</script>
 </body>
 </html>
